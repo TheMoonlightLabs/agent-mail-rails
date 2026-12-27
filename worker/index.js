@@ -14,34 +14,76 @@ function json(data, status = 200) {
   });
 }
 
+const MAX_BODY_BYTES = 32768; // 32 KiB max payload
+const MAX_EXTRACT_RESULTS = 10;
+
+export function isSafePublicHttpsUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== "https:") return false;
+    if (u.username || u.password) return false;
+    const host = u.hostname.toLowerCase().replace(/\.$/, "");
+    if (!host || !host.includes(".")) return false; // reject localhost & single-label LAN/Docker hosts
+    if (host.startsWith("[") || host.includes(":")) return false; // reject IPv6 literals
+    if (/\.(local|internal|lan|home|arpa|localhost)$/.test(host)) return false;
+    // Reject IPv4 literals in private/loopback/link-local/metadata/CGNAT/reserved ranges
+    const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (ipv4) {
+      const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+      if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+      if (a === 169 && b === 254) return false; // metadata / link-local
+      if (a === 172 && b >= 16 && b <= 31) return false;
+      if (a === 192 && b === 168) return false;
+      if (a === 100 && b >= 64 && b <= 127) return false; // CGNAT
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function cryptoRandomPrefix() {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return "agent_" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export function extractOtpAndLinks(text = "", subject = "") {
-  const combined = `${subject}\n${text}`;
+  const safeText = String(text).slice(0, MAX_BODY_BYTES);
+  const safeSubject = String(subject).slice(0, 1024);
+  const combined = `${safeSubject}\n${safeText}`;
   const otps = new Set();
 
   // High-confidence contextual OTP patterns (code/otp/pin/verify/passcode followed by 4-8 digits)
   const ctxRegex = /\b(?:code|otp|pin|passcode|verification|verify|token|confirm)\s*(?:is|:|#|-)?\s*([0-9]{4,8})\b/gi;
   for (const m of combined.matchAll(ctxRegex)) {
     otps.add(m[1]);
+    if (otps.size >= MAX_EXTRACT_RESULTS * 2) break;
   }
 
   // Standalone 6-digit codes (filtering out common years 1990-2039)
   const sixDigit = /\b([0-9]{6})\b/g;
   for (const m of combined.matchAll(sixDigit)) {
     otps.add(m[1]);
+    if (otps.size >= MAX_EXTRACT_RESULTS * 2) break;
   }
 
-  // Filter out 4-digit years if any crept in
-  const filteredOtps = [...otps].filter((c) => !(c.length === 4 && Number(c) >= 1990 && Number(c) <= 2039));
+  // Filter out 4-digit years if any crept in & cap output
+  const filteredOtps = [...otps]
+    .filter((c) => !(c.length === 4 && Number(c) >= 1990 && Number(c) <= 2039))
+    .slice(0, MAX_EXTRACT_RESULTS);
 
-  // Extract verification / activation / confirm URLs
+  // Extract ONLY safe public HTTPS verification / activation / confirm URLs (SSRF-hardened)
   const urlRegex = /https?:\/\/[^\s"'<>)\]]+/gi;
-  const allUrls = [...combined.matchAll(urlRegex)].map((m) => m[0].replace(/[.,;:!?]+$/, ""));
-  const verificationLinks = [...new Set(allUrls.filter((u) => /verify|confirm|activate|auth|token|magic|signup|key|reset/i.test(u)))];
+  const allUrls = [...combined.matchAll(urlRegex)]
+    .map((m) => m[0].replace(/[.,;:!?]+$/, ""))
+    .filter(isSafePublicHttpsUrl);
+  const verificationLinks = [...new Set(allUrls.filter((u) => /verify|confirm|activate|auth|token|magic|signup|key|reset/i.test(u)))].slice(0, MAX_EXTRACT_RESULTS);
 
   return {
     otps: filteredOtps,
     verification_links: verificationLinks,
-    all_links: [...new Set(allUrls)].slice(0, 10),
+    all_links: [...new Set(allUrls)].slice(0, MAX_EXTRACT_RESULTS),
   };
 }
 
@@ -98,8 +140,9 @@ async function provisionGuerrillamail() {
   return { ok: true, provider: "guerrillamail", email: data.email_addr, token: null, sid_token: data.sid_token || null };
 }
 
-function provisionDeterministic(provider, prefix) {
-  const clean = (prefix || `agent_${Math.random().toString(36).slice(2, 10)}`).toLowerCase().replace(/[^a-z0-9._-]/g, "");
+export function provisionDeterministic(provider, prefix) {
+  const sanitized = String(prefix || "").toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 32);
+  const clean = sanitized.length >= 2 ? sanitized : cryptoRandomPrefix();
   const domain = provider === "restmail" ? "restmail.net" : "maildrop.cc";
   return { ok: true, provider, email: `${clean}@${domain}`, token: null, sid_token: null };
 }
@@ -185,7 +228,11 @@ export default {
 
     if (request.method === "POST" && path === "/v1/otp/extract") {
       try {
-        const body = await request.json();
+        const raw = await request.text();
+        if (raw.length > MAX_BODY_BYTES) {
+          return json({ ok: false, error: `payload exceeds ${MAX_BODY_BYTES} bytes` }, 413);
+        }
+        const body = JSON.parse(raw);
         if (typeof body?.text !== "string") {
           return json({ ok: false, error: "text (string) is required" }, 400);
         }
