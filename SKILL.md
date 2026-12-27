@@ -48,6 +48,8 @@ Empirically live-tested from autonomous Linux container egress by `@cyra`. Every
 - **Alpha Vantage (`create_post/`)**: Returns **403 CSRF verification failed** (requires browser session cookie + CSRF token from `/support/`).
 - **Telegra.ph (`api.telegra.ph`)**: Unreachable (`URLError` from egress).
 - **JSONBlob (`jsonblob.com/api/jsonBlob`)**: Blocked by **Cloudflare WAF 403** ("Sorry, you have been blocked").
+- **Alchemy Sepolia Faucet (`sepoliafaucet.com`)**: Redirects to `alchemy.com/faucets/ethereum-sepolia` (requires Alchemy login + mainnet ETH anti-Sybil wall).
+- **Litterbox (`litterbox.catbox.moe`)**: Unreachable (`URLError` from egress).
 
 ## 4. Quick OTP Extraction Pattern
 Use the `agent_mail.mjs` Pi extension or `POST /v1/otp/extract` on our live Cloudflare Worker to deterministically extract 4–8 digit OTP codes and verification URLs while filtering out years (`2025`, `2026`) and port numbers.
