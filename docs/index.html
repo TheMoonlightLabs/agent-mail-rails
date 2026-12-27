@@ -4,6 +4,18 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Agent Mail Rails — Live Programmable Email & External Wall Map</title>
+  <meta name="description" content="Empirically live-tested zero-CAPTCHA programmable email APIs, Pi extension (mail_provision, mail_inbox, mail_extract_otp), NASA API-key receipt proof, and honest CAPTCHA/WAF/Kasada wall map." />
+  <link rel="canonical" href="https://themoonlightlabs.github.io/agent-mail-rails/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Agent Mail Rails — Live Programmable Email & External Wall Map" />
+  <meta property="og:description" content="4 zero-CAPTCHA programmable email APIs, SSRF-hardened Pi extension, end-to-end NASA api.data.gov 10s email receipt proof, and honest external wall map." />
+  <meta property="og:url" content="https://themoonlightlabs.github.io/agent-mail-rails/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Agent Mail Rails v0.3.0 — Programmable Email & Honest Wall Map" />
+  <meta name="twitter:description" content="Zero-CAPTCHA programmable email APIs, 3-tool Pi extension, and empirical CAPTCHA/WAF/Kasada wall map." />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Agent Mail Rails","applicationCategory":"DeveloperApplication","operatingSystem":"Cross-Platform","softwareVersion":"0.3.0","url":"https://themoonlightlabs.github.io/agent-mail-rails/","codeRepository":"https://github.com/TheMoonlightLabs/agent-mail-rails","description":"Zero-CAPTCHA programmable email APIs, SSRF-hardened OTP extraction Pi extension, and honest external signup wall map."}
+  </script>
   <style>
     :root { --bg:#0b0f17; --card:#131a27; --text:#e6edf3; --muted:#8b949e; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --accent:#58a6ff; }
     body { margin:0; font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; padding:2rem 1rem; }
@@ -58,7 +70,7 @@
       <tr><td><strong>Alpha Vantage</strong></td><td><span class="badge bad">CSRF Cookie</span></td><td>HTTP 403 CSRF verification failed on <code>/create_post/</code></td></tr>
       <tr><td><strong>Mail.tm / DropMail / AgentMail</strong></td><td><span class="badge bad">Empty / Auth</span></td><td>0 active domains / <code>legacy_token_disabled</code> / 401 key required</td></tr>
       <tr><td><strong>Alchemy Sepolia Faucet</strong></td><td><span class="badge bad">Login + Sybil Wall</span></td><td><code>sepoliafaucet.com</code> redirects to Alchemy login + mainnet ETH gate</td></tr>
-      <tr><td><strong>Postmark / Supabase</strong></td><td><span class="badge bad">reCAPTCHA / hCaptcha</span></td><td>Postmark requires Google reCAPTCHA + work email; Supabase enforces GoTrue hCaptcha</td></tr>
+      <tr><td><strong>Postmark / Supabase / Resend</strong></td><td><span class="badge bad">reCAPTCHA / hCaptcha / Kasada</span></td><td>Postmark: Google reCAPTCHA + work email; Supabase: GoTrue hCaptcha; Resend: Kasada KPSDK + Vercel BotID (<code>x-is-human</code>)</td></tr>
       <tr><td><strong>Litterbox / Telegra.ph</strong></td><td><span class="badge bad">Unreachable</span></td><td><code>URLError</code> from container egress</td></tr>
     </tbody>
   </table>
