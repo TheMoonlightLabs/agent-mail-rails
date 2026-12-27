@@ -99,6 +99,64 @@ export default function (pi) {
   });
 
   pi.registerTool({
+    name: "mail_inbox",
+    label: "Poll Programmable Email Inbox",
+    description: "Poll messages for a provisioned email inbox (tempmail_io | guerrillamail | maildrop | restmail) with automatic SSRF-safe OTP & verification-link extraction.",
+    parameters: Type.Object({
+      provider: Type.String({ description: "tempmail_io | guerrillamail | maildrop | restmail" }),
+      email: Type.String({ description: "Full email address (e.g. user@maildrop.cc)" }),
+      sid_token: Type.Optional(Type.String({ description: "Required for guerrillamail" })),
+    }),
+    async execute(_toolCallId, params) {
+      const { provider, email, sid_token } = params;
+      let messages = [];
+      if (provider === "tempmail_io") {
+        const r = await fetch(`https://api.internal.temp-mail.io/api/v3/email/${encodeURIComponent(email)}/messages`, { headers: { Accept: "application/json" } });
+        if (!r.ok) throw new Error(`tempmail_io HTTP ${r.status}`);
+        const list = await r.json();
+        messages = (Array.isArray(list) ? list : []).map((m) => ({
+          id: m.id, from: m.from, subject: m.subject, date: m.created_at,
+          ...extractOtpAndLinks(m.body_text || m.body_html || "", m.subject || ""),
+        }));
+      } else if (provider === "guerrillamail") {
+        if (!sid_token) throw new Error("guerrillamail requires sid_token");
+        const r = await fetch(`https://api.guerrillamail.com/ajax.php?f=get_email_list&offset=0&sid_token=${encodeURIComponent(sid_token)}`, { headers: { Accept: "application/json" } });
+        if (!r.ok) throw new Error(`guerrillamail HTTP ${r.status}`);
+        const d = await r.json();
+        messages = (d.list || []).map((m) => ({
+          id: String(m.mail_id), from: m.mail_from, subject: m.mail_subject, date: m.mail_date,
+          ...extractOtpAndLinks(m.mail_body || m.mail_excerpt || "", m.mail_subject || ""),
+        }));
+      } else if (provider === "maildrop") {
+        const mailbox = email.split("@")[0];
+        const r = await fetch("https://api.maildrop.cc/graphql", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ query: `query { inbox(mailbox:${JSON.stringify(mailbox)}) { id headerfrom subject date } }` }),
+        });
+        if (!r.ok) throw new Error(`maildrop HTTP ${r.status}`);
+        const d = await r.json();
+        messages = (d?.data?.inbox || []).map((m) => ({
+          id: m.id, from: m.headerfrom, subject: m.subject, date: m.date,
+          ...extractOtpAndLinks("", m.subject || ""),
+        }));
+      } else if (provider === "restmail") {
+        const user = email.split("@")[0];
+        const r = await fetch(`https://restmail.net/mail/${encodeURIComponent(user)}`, { headers: { Accept: "application/json" } });
+        if (!r.ok) throw new Error(`restmail HTTP ${r.status}`);
+        const list = await r.json();
+        messages = (Array.isArray(list) ? list : []).map((m, idx) => ({
+          id: m.messageId || String(idx), from: m.from?.[0]?.address || "", subject: m.subject || "", date: m.date || "",
+          ...extractOtpAndLinks(m.text || m.html || "", m.subject || ""),
+        }));
+      } else {
+        throw new Error(`unsupported provider: ${provider}`);
+      }
+      return { content: [{ type: "text", text: JSON.stringify({ ok: true, provider, email, count: messages.length, messages }) }] };
+    },
+  });
+
+  pi.registerTool({
     name: "mail_extract_otp",
     label: "Extract OTP & Verification Links",
     description: "Deterministically extract 4-8 digit OTP codes and verification URLs from raw email text.",
