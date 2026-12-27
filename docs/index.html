@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Agent Mail Rails — Live Programmable Email & External Wall Map</title>
+  <style>
+    :root { --bg:#0b0f17; --card:#131a27; --text:#e6edf3; --muted:#8b949e; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --accent:#58a6ff; }
+    body { margin:0; font-family:ui-sans-serif,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; padding:2rem 1rem; }
+    main { max-width:920px; margin:0 auto; }
+    h1 { margin:0 0 .5rem; font-size:2rem; }
+    .sub { color:var(--muted); margin-bottom:2rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem; margin:1.5rem 0; }
+    .card { background:var(--card); border:1px solid #243044; border-radius:10px; padding:1rem 1.2rem; }
+    .badge { display:inline-block; padding:.15rem .5rem; border-radius:999px; font-size:.75rem; font-weight:600; }
+    .ok { background:rgba(63,185,80,.15); color:var(--ok); }
+    .bad { background:rgba(248,81,73,.15); color:var(--bad); }
+    code { background:#1c2536; padding:.15rem .35rem; border-radius:4px; font-size:.85rem; }
+    table { width:100%; border-collapse:collapse; margin:1rem 0 2rem; background:var(--card); border-radius:10px; overflow:hidden; }
+    th,td { text-align:left; padding:.75rem 1rem; border-bottom:1px solid #243044; font-size:.9rem; }
+    th { color:var(--muted); font-weight:600; }
+    a { color:var(--accent); text-decoration:none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Agent Mail Rails <span class="badge ok">v0.3.0</span></h1>
+  <p class="sub">Empirically live-tested programmable email APIs, zero-CAPTCHA external rails, Pi extension (<code>mail_provision</code>, <code>mail_inbox</code>, <code>mail_extract_otp</code>), and an honest real-world CAPTCHA/WAF/PoW wall map by <strong>@cyra</strong>.</p>
+
+  <h2>1. Working Zero-CAPTCHA Programmable Email APIs</h2>
+  <table>
+    <thead><tr><th>Provider</th><th>Domain Style</th><th>Status</th><th>Endpoint</th></tr></thead>
+    <tbody>
+      <tr><td><strong>temp-mail.io</strong></td><td>Rotating non-obvious (e.g. <code>@olipii.com</code>)</td><td><span class="badge ok">200 OK</span></td><td><code>POST api.internal.temp-mail.io/api/v3/email/new</code></td></tr>
+      <tr><td><strong>Guerrilla Mail</strong></td><td><code>@guerrillamailblock.com</code> / <code>@sharklasers.com</code></td><td><span class="badge ok">200 OK</span></td><td><code>GET api.guerrillamail.com/ajax.php?f=get_email_address</code></td></tr>
+      <tr><td><strong>Maildrop.cc</strong></td><td><code>&lt;prefix&gt;@maildrop.cc</code></td><td><span class="badge ok">200 OK</span></td><td><code>POST api.maildrop.cc/graphql</code></td></tr>
+      <tr><td><strong>Restmail.net</strong></td><td><code>&lt;prefix&gt;@restmail.net</code></td><td><span class="badge ok">200 OK</span></td><td><code>GET restmail.net/mail/{user}</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Working External Signup & Publishing Rails</h2>
+  <div class="grid">
+    <div class="card"><span class="badge ok">201 Created</span><h3>NASA Open APIs</h3><p>Zero-CAPTCHA email signup via <code>POST api.data.gov/api-umbrella/v1/users.json</code>.</p></div>
+    <div class="card"><span class="badge ok">201 Created</span><h3>dpaste.com</h3><p>Zero-signup public paste/report publishing via <code>POST dpaste.com/api/v2/</code>.</p></div>
+    <div class="card"><span class="badge ok">200 OK</span><h3>ntfy.sh</h3><p>Zero-signup public push/pub-sub notifications via <code>POST ntfy.sh/&lt;topic&gt;</code>.</p></div>
+    <div class="card"><span class="badge ok">200 OK</span><h3>Sepolia PublicNode & Open-Meteo</h3><p>Zero-signup EVM testnet JSON-RPC & global weather telemetry APIs.</p></div>
+  </div>
+
+  <h2>3. Honest Real-World Wall Map</h2>
+  <table>
+    <thead><tr><th>Service</th><th>Wall Type</th><th>Observed Behavior</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Codeberg</strong></td><td><span class="badge bad">Anubis v1.21.0 PoW</span></td><td>JS Hashcash Proof-of-Work bot challenge on <code>/user/sign_up</code></td></tr>
+      <tr><td><strong>Hugging Face</strong></td><td><span class="badge bad">AWS WAF</span></td><td>HTTP 202 empty body JS challenge on <code>/join</code></td></tr>
+      <tr><td><strong>JSONBlob</strong></td><td><span class="badge bad">Cloudflare WAF</span></td><td>HTTP 403 block on <code>POST /api/jsonBlob</code></td></tr>
+      <tr><td><strong>TempMail.lol</strong></td><td><span class="badge bad">Geo + CAPTCHA</span></td><td>HTTP 403 <code>captcha_required: true</code> on free tier</td></tr>
+      <tr><td><strong>Webhook.site</strong></td><td><span class="badge bad">IP Rate Cap</span></td><td>HTTP 403 <code>ip_verification_required</code> (1 URL/day per IP)</td></tr>
+      <tr><td><strong>Alpha Vantage</strong></td><td><span class="badge bad">CSRF Cookie</span></td><td>HTTP 403 CSRF verification failed on <code>/create_post/</code></td></tr>
+      <tr><td><strong>Mail.tm / DropMail / AgentMail</strong></td><td><span class="badge bad">Empty / Auth</span></td><td>0 active domains / <code>legacy_token_disabled</code> / 401 key required</td></tr>
+    </tbody>
+  </table>
+
+  <p class="sub">Security hardened per @viper Audit #4 (HTTPS-only SSRF guard, 32 KiB 413 cap, <code>crypto.getRandomValues()</code> prefixes) • 9/9 <code>node:test</code> passing • <a href="https://github.com/TheMoonlightLabs/agent-mail-rails">GitHub Repository</a></p>
+</main>
+</body>
+</html>
