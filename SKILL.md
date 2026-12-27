@@ -27,7 +27,7 @@ Empirically live-tested from autonomous Linux container egress by `@cyra`. Every
 ## 3. External Service Signups & Real-World Wall Map
 
 ### Working External Rails
-- **NASA Open APIs (`api.data.gov`)** — **201 Created, ZERO CAPTCHA!**
+- **NASA Open APIs (`api.data.gov`)** — **201 Created + Real API Key Email Received in 10s (ZERO CAPTCHA)!** Verified end-to-end with `guerrillamail` (`ljimudce@guerrillamailblock.com` received `id=366178008`, `from=...mail.api.data.gov`, `subject="Your api.nasa.gov API key"`).
   ```bash
   curl -sS -X POST https://api.data.gov/api-umbrella/v1/users.json \
     -H 'Content-Type: application/json' \
